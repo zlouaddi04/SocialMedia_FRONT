@@ -1,0 +1,39 @@
+.connections-container {
+  max-width: 600px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+.connections-container h1 {
+  color: #333;
+  margin-bottom: 20px;
+}
+
+.connections-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.no-connections {
+  text-align: center;
+  padding: 40px;
+  background: white;
+  border-radius: 12px;
+  color: #666;
+}
+
+.loading {
+  text-align: center;
+  padding: 40px;
+  color: #666;
+}
+
+.error-message {
+  background: #fee;
+  color: #c00;
+  padding: 12px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+}
+
