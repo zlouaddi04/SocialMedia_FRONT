@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { register } from '../api/auth';
+import { getErrorMessage, isApiError } from '../api/errorHandler';
 import { POSITIONS, DEPARTMENTS } from '../api/types';
 import type { RegisterFormData } from '../api/types';
 import './Auth.css';
@@ -39,8 +40,11 @@ const AuthPage = () => {
       await login(loginForm.username, loginForm.password);
       navigate('/feed');
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      setError(error.message || 'Login failed');
+      if (isApiError(err)) {
+        setError(getErrorMessage(err));
+      } else {
+        setError('Login failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -61,8 +65,11 @@ const AuthPage = () => {
       await login(registerForm.username, registerForm.password);
       navigate('/feed');
     } catch (err: unknown) {
-      const error = err as { message?: string };
-      setError(error.message || 'Registration failed');
+      if (isApiError(err)) {
+        setError(getErrorMessage(err));
+      } else {
+        setError('Registration failed. Please try again.');
+      }
     } finally {
       setLoading(false);
     }

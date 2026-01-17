@@ -5,8 +5,14 @@ export interface User {
   profilePicture: string | null;
   position: string;
   department: string;
-  isFollowing: boolean;
-  mutualConnectionsCount: number;
+  isFollowing?: boolean;
+  mutualConnectionsCount?: number;
+}
+
+export interface ApiError {
+  message: string;
+  errorCode: string;
+  timestamp: string;
 }
 
 export interface UserProfile {
@@ -63,6 +69,7 @@ export interface LoginRequest {
 export interface LoginResponse {
   message: string;
   token: string;
+  userId: number;
 }
 
 export interface RegisterFormData {

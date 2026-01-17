@@ -1,54 +1,81 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getUserProfile } from '../api/users';
 import { getUserPosts } from '../api/posts';
+import { getErrorMessage, isApiError, isAuthError } from '../api/errorHandler';
 import type { UserProfile, Post } from '../api/types';
-import { Link } from 'react-router-dom';
 import Layout from '../components/Layout';
 import PostCard from '../components/PostCard';
 import './Profile.css';
 
 const ProfilePage = () => {
-  const { user, setUser } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadProfile = useCallback(async () => {
-    if (!user?.id) return;
-
-    try {
-      setLoading(true);
-      const [profileData, userPosts] = await Promise.all([
-        getUserProfile(user.id, user.id),
-        getUserPosts(user.id, user.id),
-      ]);
-      setProfile(profileData);
-      setPosts(userPosts);
-
-      // Update user context with full data if needed
-      if (user.id === 0 || !user.fullName) {
-        setUser({
-          ...user,
-          id: profileData.id,
-          fullName: profileData.fullName,
-          profilePicture: profileData.profilePicture,
-          position: profileData.position,
-          department: profileData.department,
-        });
-      }
-    } catch (err: unknown) {
-      const error = err as { message?: string };
-      setError(error.message || 'Failed to load profile');
-    } finally {
-      setLoading(false);
-    }
-  }, [user, setUser]);
+  const userId = user?.id;
 
   useEffect(() => {
+    let isMounted = true;
+
+    const loadProfile = async () => {
+      if (!userId) {
+        if (isMounted) {
+          setLoading(false);
+          setError('User not found. Please login again.');
+        }
+        return;
+      }
+
+      try {
+        if (isMounted) {
+          setLoading(true);
+          setError(null);
+        }
+        const [profileData, userPosts] = await Promise.all([
+          getUserProfile(userId, userId),
+          getUserPosts(userId, userId),
+        ]);
+        if (isMounted) {
+          setProfile(profileData);
+          setPosts(userPosts);
+        }
+      } catch (err: unknown) {
+        if (!isMounted) return;
+
+        if (isApiError(err)) {
+          if (isAuthError(err)) {
+            alert(getErrorMessage(err));
+            logout();
+            navigate('/auth');
+            return;
+          }
+          setError(getErrorMessage(err));
+        } else {
+          setError('An unexpected error occurred. Please try again.');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
     loadProfile();
-  }, [loadProfile]);
+
+    return () => {
+      isMounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  const handleRetry = () => {
+    window.location.reload();
+  };
 
   if (loading) {
     return (
@@ -58,10 +85,29 @@ const ProfilePage = () => {
     );
   }
 
-  if (error || !profile) {
+  if (error) {
     return (
       <Layout>
-        <div className="error-message">{error || 'Profile not found'}</div>
+        <div className="profile-container">
+          <div className="error-message">
+            <p>{error}</p>
+            <button onClick={handleRetry} className="retry-btn">
+              Try Again
+            </button>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <Layout>
+        <div className="profile-container">
+          <div className="error-message">
+            <p>Profile not found</p>
+          </div>
+        </div>
       </Layout>
     );
   }

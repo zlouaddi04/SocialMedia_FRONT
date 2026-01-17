@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { User, AuthContextType } from '../api/types';
 import { login as apiLogin } from '../api/auth';
+import { getUser } from '../api/users';
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -34,23 +35,30 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   }, [user]);
 
   const login = async (username: string, password: string) => {
+    // Login now returns userId directly
     const response = await apiLogin(username, password);
-    // After login, we need to fetch user info - for now we'll use info from localStorage
-    // Since the API returns token but not full user info, we'll need to store user after profile fetch
-    // For simplicity, we'll save minimal user info and update when profile is loaded
-    const minimalUser: User = {
-      id: 0, // Will be updated after we get proper user data
-      username,
-      fullName: '',
-      profilePicture: null,
-      position: '',
-      department: '',
-      isFollowing: false,
-      mutualConnectionsCount: 0,
-    };
-    // Store token info - the actual user will be set when profile loads
     localStorage.setItem('token', response.token);
-    setUser(minimalUser);
+
+    // Fetch user details using the userId from login response
+    try {
+      const currentUser = await getUser(response.userId);
+      setUser(currentUser);
+    } catch (err) {
+      // If getUser fails, create a minimal user object from login response
+      // This ensures the user can still navigate after login
+      console.error('Failed to fetch user details:', err);
+      const minimalUser: User = {
+        id: response.userId,
+        username: username,
+        fullName: '',
+        profilePicture: null,
+        position: '',
+        department: '',
+        isFollowing: false,
+        mutualConnectionsCount: 0,
+      };
+      setUser(minimalUser);
+    }
   };
 
   const logout = () => {
@@ -65,4 +73,3 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     </AuthContext.Provider>
   );
 };
-

@@ -52,6 +52,37 @@ The API allows requests from all origins with credentials enabled for developmen
 
 ---
 
+## 📝 Important Response Structure Notes
+
+### Post Responses
+All post endpoints now return the **full author information** as a `UserSummaryDTO` object instead of just the `author_id`. This provides immediate access to author details without additional API calls.
+
+**Author Object in Post Response:**
+```json
+{
+  "author": {
+    "id": 1,
+    "username": "john_doe",
+    "fullName": "John Doe",
+    "profilePicture": "http://localhost:8080/uploads/images/profile-pictures/john_doe.jpg",
+    "position": "SENIOR",
+    "department": "ENGINEERING"
+  }
+}
+```
+
+This change applies to:
+- Create Post responses
+- Get Post responses
+- Update Post responses
+- Feed responses
+- All list/collection post responses
+
+### Comment Responses
+Similarly, comments include the **full author information** as a `UserSummaryDTO` object.
+
+---
+
 ## Authentication Endpoints
 
 ### Login
@@ -77,7 +108,8 @@ The API allows requests from all origins with credentials enabled for developmen
 ```json
 {
   "message": "Login successful",
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+  "userId": 1
 }
 ```
 
@@ -502,9 +534,7 @@ GET /api/users/search?query=john&page=0&size=10
     "fullName": "John Doe",
     "profilePicture": "http://localhost:8080/uploads/images/profile-pictures/john_doe.jpg",
     "position": "SENIOR",
-    "department": "ENGINEERING",
-    "isFollowing": false,
-    "mutualConnectionsCount": 0
+    "department": "ENGINEERING"
   },
   "likeCount": 0,
   "commentCount": 0,
@@ -557,9 +587,7 @@ GET /api/users/search?query=john&page=0&size=10
     "fullName": "John Doe",
     "profilePicture": "http://localhost:8080/uploads/images/profile-pictures/john_doe.jpg",
     "position": "SENIOR",
-    "department": "ENGINEERING",
-    "isFollowing": false,
-    "mutualConnectionsCount": 0
+    "department": "ENGINEERING"
   },
   "likeCount": 0,
   "commentCount": 0,
@@ -613,9 +641,7 @@ GET /api/posts/10?currentUserId=1
     "fullName": "John Doe",
     "profilePicture": "http://localhost:8080/uploads/images/profile-pictures/john_doe.jpg",
     "position": "SENIOR",
-    "department": "ENGINEERING",
-    "isFollowing": false,
-    "mutualConnectionsCount": 0
+    "department": "ENGINEERING"
   },
   "likeCount": 5,
   "commentCount": 3,
@@ -631,9 +657,7 @@ GET /api/posts/10?currentUserId=1
         "fullName": "Jane Smith",
         "profilePicture": "http://localhost:8080/uploads/images/profile-pictures/jane_smith.jpg",
         "position": "JUNIOR",
-        "department": "MARKETING",
-        "isFollowing": false,
-        "mutualConnectionsCount": 0
+        "department": "MARKETING"
       },
       "isCommentOwner": false
     }
@@ -1578,7 +1602,13 @@ const login = async (username, password) => {
     throw new Error(error.message);
   }
 
-  return await response.json();
+  const data = await response.json();
+  // data contains: { message, token, userId }
+  
+  // Store userId in localStorage or state management for use in API calls
+  localStorage.setItem('userId', data.userId);
+  
+  return data;
 };
 ```
 
@@ -1829,6 +1859,13 @@ curl -X POST http://localhost:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"john_doe","password":"password123"}' \
   -c cookies.txt
+
+# Response:
+# {
+#   "message": "Login successful",
+#   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
+#   "userId": 1
+# }
 ```
 
 ### Create Post (using saved cookies)

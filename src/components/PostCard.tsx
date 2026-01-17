@@ -18,21 +18,28 @@ const PostCard = ({ post, onLike }: PostCardProps) => {
     });
   };
 
+  // Handle case where author might be undefined
+  const author = post.author || {
+    username: 'Unknown',
+    fullName: 'Unknown User',
+    profilePicture: null,
+  };
+
   return (
     <div className="post-card">
       <div className="post-header">
         <div className="post-author-avatar">
-          {post.author.profilePicture ? (
-            <img src={post.author.profilePicture} alt={post.author.username} />
+          {author.profilePicture ? (
+            <img src={author.profilePicture} alt={author.username} />
           ) : (
             <div className="avatar-placeholder">
-              {post.author.fullName?.charAt(0) || post.author.username.charAt(0)}
+              {author.fullName?.charAt(0) || author.username?.charAt(0) || '?'}
             </div>
           )}
         </div>
         <div className="post-author-info">
-          <span className="author-name">{post.author.fullName}</span>
-          <span className="author-username">@{post.author.username}</span>
+          <span className="author-name">{author.fullName || 'Unknown User'}</span>
+          <span className="author-username">@{author.username || 'unknown'}</span>
           <span className="post-date">{formatDate(post.createdAt)}</span>
         </div>
       </div>

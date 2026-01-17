@@ -1,35 +1,75 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getUserFollowers, followUser, unfollowUser } from '../api/users';
+import { getErrorMessage, isApiError, isAuthError } from '../api/errorHandler';
 import type { FollowerItem } from '../api/types';
 import Layout from '../components/Layout';
 import UserCard from '../components/UserCard';
 import './Connections.css';
 
 const FollowersPage = () => {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
   const [followers, setFollowers] = useState<FollowerItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadFollowers = useCallback(async () => {
-    if (!user?.id) return;
-
-    try {
-      setLoading(true);
-      const data = await getUserFollowers(user.id);
-      setFollowers(data);
-    } catch (err: unknown) {
-      const error = err as { message?: string };
-      setError(error.message || 'Failed to load followers');
-    } finally {
-      setLoading(false);
-    }
-  }, [user?.id]);
+  const userId = user?.id;
 
   useEffect(() => {
+    let isMounted = true;
+
+    const loadFollowers = async () => {
+      if (!userId) {
+        if (isMounted) {
+          setLoading(false);
+          setError('User not found. Please login again.');
+        }
+        return;
+      }
+
+      try {
+        if (isMounted) {
+          setLoading(true);
+          setError(null);
+        }
+        const data = await getUserFollowers(userId);
+        if (isMounted) {
+          setFollowers(data);
+        }
+      } catch (err: unknown) {
+        if (!isMounted) return;
+
+        if (isApiError(err)) {
+          if (isAuthError(err)) {
+            alert(getErrorMessage(err));
+            logout();
+            navigate('/auth');
+            return;
+          }
+          setError(getErrorMessage(err));
+        } else {
+          setError('An unexpected error occurred. Please try again.');
+        }
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
+      }
+    };
+
     loadFollowers();
-  }, [loadFollowers]);
+
+    return () => {
+      isMounted = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  const handleRetry = () => {
+    window.location.reload();
+  };
 
   const handleFollowToggle = async (targetUserId: number, isFollowing: boolean) => {
     if (!user?.id) return;
@@ -40,14 +80,17 @@ const FollowersPage = () => {
       } else {
         await followUser(user.id, targetUserId);
       }
-      // Update local state
       setFollowers(followers.map(f =>
         f.user.id === targetUserId
           ? { ...f, isFollowingBack: !isFollowing }
           : f
       ));
-    } catch (err) {
-      console.error('Failed to toggle follow', err);
+    } catch (err: unknown) {
+      if (isApiError(err)) {
+        alert(getErrorMessage(err));
+      } else {
+        alert('Failed to update follow status. Please try again.');
+      }
     }
   };
 
@@ -59,12 +102,24 @@ const FollowersPage = () => {
     );
   }
 
+  if (error) {
+    return (
+      <Layout>
+        <div className="connections-container">
+          <h1>Followers</h1>
+          <div className="error-message">
+            <p>{error}</p>
+            <button onClick={handleRetry} className="retry-btn">Try Again</button>
+          </div>
+        </div>
+      </Layout>
+    );
+  }
+
   return (
     <Layout>
       <div className="connections-container">
         <h1>Followers</h1>
-
-        {error && <div className="error-message">{error}</div>}
 
         {followers.length === 0 ? (
           <div className="no-connections">

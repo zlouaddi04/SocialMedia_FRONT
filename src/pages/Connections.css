@@ -32,8 +32,29 @@
 .error-message {
   background: #fee;
   color: #c00;
-  padding: 12px;
+  padding: 20px;
   border-radius: 8px;
   margin-bottom: 20px;
+  text-align: center;
+}
+
+.error-message p {
+  margin: 0 0 15px 0;
+}
+
+.retry-btn {
+  padding: 10px 24px;
+  background: #667eea;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.3s;
+}
+
+.retry-btn:hover {
+  background: #5a6fd6;
 }
 
